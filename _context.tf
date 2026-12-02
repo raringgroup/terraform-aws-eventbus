@@ -1,6 +1,6 @@
 ## ----------------------------------------------------------------------------
-##  Copyright 2023 SevenPico, Inc.
-##  Copyright 2020 Cloud Posse, LLC
+##  Copyright 2026 Raring Group LLC
+##  Copyright 2017-2020 Cloud Posse, LLC
 ##
 ##  Licensed under the Apache License, Version 2.0 (the "License");
 ##  you may not use this file except in compliance with the License.
@@ -22,7 +22,7 @@
 ## ----------------------------------------------------------------------------
 
 #
-# ONLY EDIT THIS FILE IN github.com/SevenPico/terraform-null-context
+# ONLY EDIT THIS FILE IN github.com/raringgroup/terraform-null-context
 # All other instances of this file should be a copy of that one
 #
 #
@@ -44,7 +44,7 @@
 #
 
 module "context" {
-  # Modified from upstream: uses the Raring Group fork instead of the SevenPico registry module.
+  # Modified from upstream: uses the Raring Group context module.
   source = "git::https://github.com/raringgroup/terraform-null-context.git?ref=v0.1.0"
 
   enabled             = var.enabled
