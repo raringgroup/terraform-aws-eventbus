@@ -26,3 +26,23 @@ output "event_bus_arn" {
 output "event_bus_name" {
   value = try(aws_cloudwatch_event_bus.event_bus[0].name, null)
 }
+
+output "event_archive_arn" {
+  description = "ARN of the event archive (null when disabled or when archive_enabled is false)."
+  value       = one(aws_cloudwatch_event_archive.event_archive[*].arn)
+}
+
+output "schema_registry_name" {
+  description = "Name of the schema registry (null when disabled or when schema_registry_enabled is false)."
+  value       = one(aws_schemas_registry.schema_registry[*].name)
+}
+
+output "schema_registry_arn" {
+  description = "ARN of the schema registry (null when disabled or when schema_registry_enabled is false)."
+  value       = one(aws_schemas_registry.schema_registry[*].arn)
+}
+
+output "schema_discoverer_id" {
+  description = "Id of the schema discoverer (null when disabled or when schema_discoverer_enabled is false)."
+  value       = one(aws_schemas_discoverer.schema_discoverer[*].id)
+}

@@ -1,6 +1,6 @@
 # terraform-aws-eventbus
 
-Creates an Amazon EventBridge custom event bus, with optional KMS encryption, partner event source matching, and a resource policy.
+Creates an Amazon EventBridge custom event bus, with optional KMS encryption, partner event source matching, a resource policy, an event archive, a schema registry and a schema discoverer.
 
 Part of the [Raring Group](https://github.com/raringgroup) Terraform module library.
 
@@ -8,7 +8,7 @@ Part of the [Raring Group](https://github.com/raringgroup) Terraform module libr
 
 ```hcl
 module "eventbus" {
-  source = "git::https://github.com/raringgroup/terraform-aws-eventbus.git?ref=v0.1.0"
+  source = "git::https://github.com/raringgroup/terraform-aws-eventbus.git?ref=v0.2.0"
 
   context = module.context.self
 
@@ -19,6 +19,20 @@ module "eventbus" {
   # policy_document    = data.aws_iam_policy_document.eventbus_policy.json
 }
 ```
+
+## Naming
+
+- **`eventbus_name` set:** the bus is named exactly that value. The context id and the `eventbus` attribute are not used, so callers can build the bus policy and rule ARNs before the module is applied.
+- **`eventbus_name` null or empty:** the bus is named from the context id plus the attribute `eventbus`, as in v0.1.0.
+- The default archive name is `<bus name>-archive` (EventBridge allows 48 characters). The default schema registry name is the context id plus the attribute `events` (64 characters at most).
+- `eventbus_name` is now optional. A v0.1.0 caller that omits it keeps its bus name. **A caller that sets it gets a different bus name than on v0.1.0**, because the value was accepted but ignored before: the bus was named `<context id>-eventbus`. Changing the name replaces the bus.
+
+## Archive, schemas and replay
+
+- `archive_enabled` creates an event archive on the bus. `archive_retention_days = 0` keeps events indefinitely. `archive_event_pattern = null` archives every event.
+- `schema_registry_enabled` creates a schema registry of your own. `schema_discoverer_enabled` creates a schema discoverer on the bus. The discoverer writes to the service-managed `discovered-schemas` registry, so the two settings are independent.
+- **Replay is an on-demand action and is not provisioned here.** Start a replay from the console, CLI or API when you need one.
+- The bus policy is created only when `policy_document` is a non-empty string.
 
 Naming and tagging come from [`terraform-null-context`](https://github.com/raringgroup/terraform-null-context). Add `_context.tf` to the calling configuration and pass `context = module.context.self`.
 
@@ -46,6 +60,7 @@ See [`examples/`](examples/) for complete, runnable configurations.
 | Name | Source | Version |
 |------|--------|---------|
 | event\_bus\_context | git::https://github.com/raringgroup/terraform-null-context.git | v0.1.0 |
+| schema\_registry\_context | git::https://github.com/raringgroup/terraform-null-context.git | v0.1.0 |
 
 ## Resources
 
@@ -53,15 +68,28 @@ See [`examples/`](examples/) for complete, runnable configurations.
 |------|------|
 | [aws_cloudwatch_event_bus.event_bus](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_event_bus) | resource |
 | [aws_cloudwatch_event_bus_policy.event_bus_policy](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_event_bus_policy) | resource |
+| [aws_cloudwatch_event_archive.event_archive](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_event_archive) | resource |
+| [aws_schemas_registry.schema_registry](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/schemas_registry) | resource |
+| [aws_schemas_discoverer.schema_discoverer](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/schemas_discoverer) | resource |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
-| eventbus\_name | (Required) The name of the new event bus. The names of custom event buses can't contain the / character. To create a partner event bus, ensure the name matches the event\_source\_name. | `string` | n/a | yes |
+| eventbus\_name | The exact name of the event bus. When null or empty the bus is named from the context id plus the attribute "eventbus". Can't contain `/`. For a partner event bus it must match event\_source\_name. | `string` | `null` | no |
 | kms\_key\_identifier | (Optional) The identifier of the AWS KMS customer managed key for EventBridge to use, if you choose to use a customer managed key to encrypt events on this event bus. The identifier can be the key Amazon Resource Name (ARN), KeyId, key alias, or key alias ARN. | `string` | `null` | no |
 | event\_source\_name | (Optional) The partner event source that the new event bus will be matched with. Must match eventbus\_name. | `string` | `null` | no |
 | policy\_document | (Optional) The text of the policy. For more information about building AWS IAM policy documents with Terraform, see the AWS IAM Policy Document Guide. | `string` | `""` | no |
+| archive\_enabled | Create an event archive for the bus. | `bool` | `false` | no |
+| archive\_name | Archive name (48 characters at most). Null gives `<bus name>-archive`. | `string` | `null` | no |
+| archive\_retention\_days | Days to retain archived events. 0 is indefinite. Must be 0 or greater. | `number` | `0` | no |
+| archive\_event\_pattern | Event pattern selecting what is archived, JSON-encoded by the module. Null archives every event. | `any` | `null` | no |
+| archive\_description | Archive description. | `string` | `null` | no |
+| schema\_registry\_enabled | Create a schema registry. | `bool` | `false` | no |
+| schema\_registry\_name | Registry name. Null gives the context id plus the attribute `events`. | `string` | `null` | no |
+| schema\_registry\_description | Registry description. | `string` | `null` | no |
+| schema\_discoverer\_enabled | Create a schema discoverer for the bus. Independent of schema\_registry\_enabled. | `bool` | `false` | no |
+| schema\_discoverer\_description | Discoverer description. | `string` | `null` | no |
 
 The standard context inputs (`namespace`, `tenant`, `project`, `environment`, `stage`, `name`, `attributes`, `tags`, `context`, and so on) are defined in `_context.tf`.
 
@@ -71,6 +99,10 @@ The standard context inputs (`namespace`, `tenant`, `project`, `environment`, `s
 |------|-------------|
 | event\_bus\_arn | ARN of the event bus (null when disabled). |
 | event\_bus\_name | Name of the event bus (null when disabled). |
+| event\_archive\_arn | ARN of the event archive (null when disabled or the archive is off). |
+| schema\_registry\_name | Name of the schema registry (null when disabled or the registry is off). |
+| schema\_registry\_arn | ARN of the schema registry (null when disabled or the registry is off). |
+| schema\_discoverer\_id | Id of the schema discoverer (null when disabled or the discoverer is off). |
 <!-- END_TF_DOCS -->
 
 ## Versioning

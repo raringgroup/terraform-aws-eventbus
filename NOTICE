@@ -8,3 +8,4 @@ Copyright 2017-2020 Cloud Posse, LLC, licensed under the Apache License, Version
 Modifications by Raring Group LLC:
 - The null-label module call (module "this", cloudposse/label/null 0.25.0) is replaced by module "context" sourced from terraform-null-context.
 - Added project, region, domain_name and dns_name_format context inputs not present in upstream.
+- Added eventbus_name naming, archive, schema registry and schema discoverer inputs, resources and outputs; the bus policy is created only for a non-empty document.
